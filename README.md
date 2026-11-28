@@ -6,7 +6,7 @@
 
 ## 畫
 
-每張畫一個資料檔，放在 `src/content/paintings/`。檔名（不含副檔名）就是單張圖片頁的網址。`shore.yaml` 對應 `/works/shore`。發布後不要改檔名，網址才不會跟著變。排序只影響首頁圖牆的順序。
+每張畫一個目錄，放在 `src/content/paintings/`。目錄名就是單張圖片頁的網址。`shore/` 對應 `/works/shore`。目錄裡放同名的資料檔和圖片，例如 `shore/shore.yaml` 與 `shore/shore.jpg`。發布後不要改目錄名，網址才不會跟著變。排序只影響首頁圖牆的順序。
 
 ```yaml
 completedAt: "2026-11-28"

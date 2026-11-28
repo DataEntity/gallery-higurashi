@@ -10,8 +10,15 @@ const calendarDay = z
 
 const paintings = defineCollection({
 	loader: glob({
-		pattern: '**/*.{yaml,yml}',
+		pattern: '*/*.{yaml,yml}',
 		base: './src/content/paintings',
+		generateId: ({ entry }) => {
+			const [project, file] = entry.split('/');
+			if (!project || !file || entry.split('/').length !== 2) {
+				throw new Error(`Each painting must be one project folder: ${entry}`);
+			}
+			return project;
+		},
 	}),
 	schema: ({ image }) =>
 		z.object({
