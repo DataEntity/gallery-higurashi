@@ -38,9 +38,44 @@ const label = formatDate(completedAt);
 				fetchpriority="high"
 			/>
 		</div>
-		<time datetime={toDateTimeAttr(completedAt)}>{label}</time>
+		<div class="meta">
+			<time datetime={toDateTimeAttr(completedAt)}>{label}</time>
+			<button type="button" class="share" data-share>分享</button>
+			<p class="share-status" data-share-status role="status" aria-live="polite"></p>
+		</div>
 	</main>
 </Layout>
+
+<script>
+	const button = document.querySelector<HTMLButtonElement>('[data-share]');
+	const status = document.querySelector<HTMLElement>('[data-share-status]');
+
+	function copyUrl(url: string) {
+		const field = document.createElement('textarea');
+		field.value = url;
+		field.setAttribute('readonly', '');
+		field.style.position = 'fixed';
+		field.style.left = '-9999px';
+		document.body.append(field);
+		field.select();
+		const copied = document.execCommand('copy');
+		field.remove();
+		return copied;
+	}
+
+	button?.addEventListener('click', () => {
+		const url = location.href;
+		const copied = copyUrl(url);
+		const pending = navigator.clipboard?.writeText(url).then(
+			() => true,
+			() => false,
+		);
+		if (copied && status) status.textContent = '圖片連結已複製';
+		pending?.then((wrote) => {
+			if (wrote && status) status.textContent = '圖片連結已複製';
+		});
+	});
+</script>
 
 <style>
 	.work {
@@ -77,11 +112,46 @@ const label = formatDate(completedAt);
 		margin-inline: auto;
 	}
 
+	.meta {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.45rem;
+		margin-top: 0.85rem;
+	}
+
 	time {
 		display: block;
-		margin-top: 0.85rem;
 		color: var(--text-muted);
 		font-size: 0.875rem;
+		line-height: 1.4;
+		text-align: center;
+	}
+
+	.share {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--text-muted);
+		font: inherit;
+		font-size: 0.875rem;
+		line-height: 1.4;
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--text-muted) 55%, transparent);
+		text-underline-offset: 0.22em;
+		cursor: pointer;
+	}
+
+	.share:hover {
+		color: var(--text);
+	}
+
+	.share-status {
+		min-height: 1.4em;
+		margin: 0;
+		color: var(--text);
+		font-size: 0.8125rem;
 		line-height: 1.4;
 		text-align: center;
 	}
