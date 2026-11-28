@@ -1,4 +1,6 @@
 ---
+import Footer from '../components/Footer.astro';
+import Nav from '../components/Nav.astro';
 import '../styles/global.css';
 
 interface Props {
@@ -19,6 +21,22 @@ const { title } = Astro.props;
 		<title>{title}</title>
 	</head>
 	<body>
-		<slot />
+		<Nav />
+		<div class="content">
+			<slot />
+		</div>
+		<Footer />
 	</body>
 </html>
+
+<style>
+	body {
+		display: flex;
+		flex-direction: column;
+		min-height: 100vh;
+	}
+
+	.content {
+		flex: 1;
+	}
+</style>

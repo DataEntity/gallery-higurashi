@@ -1,0 +1,50 @@
+---
+const path = Astro.url.pathname;
+
+const items = [
+	{ href: '/', label: 'Home' },
+	{ href: '/submit', label: 'Submit' },
+];
+
+function isCurrent(href: string) {
+	if (href === '/') return path === '/' || path === '/index.html';
+	return path === href || path.startsWith(`${href}/`);
+}
+---
+
+<header class="bar">
+	<nav aria-label="頁面">
+		{
+			items.map((item) => (
+				<a href={item.href} aria-current={isCurrent(item.href) ? 'page' : undefined}>
+					{item.label}
+				</a>
+			))
+		}
+	</nav>
+</header>
+
+<style>
+	.bar {
+		width: min(100% - var(--page-padding) * 2, var(--page-max));
+		margin-inline: auto;
+		padding-top: clamp(1rem, 2.5vw, 1.5rem);
+	}
+
+	nav {
+		display: flex;
+		gap: 1.25rem;
+	}
+
+	a {
+		color: var(--text-muted);
+		font-size: 0.875rem;
+		line-height: 1.4;
+		text-decoration: none;
+	}
+
+	a:hover,
+	a[aria-current='page'] {
+		color: var(--text);
+	}
+</style>
