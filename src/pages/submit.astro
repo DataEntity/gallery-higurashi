@@ -1,0 +1,234 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Submit — Higurashi">
+	<div class="page">
+		<main>
+			<form class="submit" method="post" enctype="multipart/form-data">
+				<div class="field">
+					<label for="id">目錄名</label>
+					<input id="id" name="id" type="text" autocomplete="off" spellcheck="false" />
+					<p class="hint">小寫英數，單字以連字號連接，例如 hallway-rena-mion。</p>
+				</div>
+				<div class="field">
+					<label for="completedAt">完成日</label>
+					<input id="completedAt" name="completedAt" type="date" />
+				</div>
+				<div class="field">
+					<label for="description">描述</label>
+					<textarea id="description" name="description" rows="6"></textarea>
+				</div>
+				<div class="field">
+					<label for="image">圖片</label>
+					<div class="file">
+						<span class="file-name" data-file-name>尚未選擇</span>
+						<span class="file-button">
+							選擇圖片
+							<input
+								id="image"
+								class="file-input"
+								name="image"
+								type="file"
+								accept="image/jpeg,image/png,image/webp"
+							/>
+						</span>
+					</div>
+					<p class="hint">JPEG、PNG 或 WebP，單檔 4 MB 以內。</p>
+				</div>
+				<div class="actions">
+					<button type="submit">送出</button>
+					<p class="status" data-status role="status" aria-live="polite"></p>
+				</div>
+			</form>
+		</main>
+	</div>
+</Layout>
+
+<script>
+	import { checkSubmission } from '../lib/submission';
+
+	const form = document.querySelector<HTMLFormElement>('.submit');
+	const input = form?.querySelector<HTMLInputElement>('input[name="image"]');
+	const name = form?.querySelector<HTMLElement>('[data-file-name]');
+	const status = form?.querySelector<HTMLElement>('[data-status]');
+
+	input?.addEventListener('change', () => {
+		const file = input.files?.[0];
+		if (name) name.textContent = file?.name || '尚未選擇';
+	});
+
+	form?.addEventListener('submit', async (event) => {
+		event.preventDefault();
+		if (!form || !status) return;
+		status.textContent = '';
+
+		const data = new FormData(form);
+		const file = data.get('image');
+		let image = new Uint8Array();
+		let type = '';
+		if (file instanceof File && file.size > 0) {
+			try {
+				image = new Uint8Array(await file.arrayBuffer());
+				type = file.type;
+			} catch {
+				status.textContent = '投稿內容無法檢查。';
+				return;
+			}
+		}
+
+		const result = checkSubmission({
+			id: String(data.get('id') ?? ''),
+			completedAt: String(data.get('completedAt') ?? ''),
+			description: String(data.get('description') ?? ''),
+			image,
+			type,
+		});
+		status.textContent = result.ok ? '內容符合格式。' : result.message;
+	});
+</script>
+
+<style>
+	main {
+		display: flex;
+		justify-content: center;
+	}
+
+	.submit {
+		display: flex;
+		flex-direction: column;
+		gap: 1.75rem;
+		width: min(100%, 32rem);
+	}
+
+	.field {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.35rem;
+	}
+
+	label {
+		color: var(--text-muted);
+		font-size: 0.75rem;
+		line-height: 1.4;
+	}
+
+	input,
+	textarea,
+	.file {
+		width: 100%;
+		margin: 0;
+		padding: 0.45rem 0;
+		border: 0;
+		border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+		border-radius: 0;
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		font-size: 0.9375rem;
+		line-height: 1.6;
+	}
+
+	input:hover,
+	textarea:hover,
+	.file:hover {
+		border-bottom-color: var(--text);
+	}
+
+	textarea {
+		min-height: 8rem;
+		resize: vertical;
+	}
+
+	.hint {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: 0.75rem;
+		line-height: 1.6;
+	}
+
+	.file {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding-bottom: 0.45rem;
+	}
+
+	.file-name {
+		min-width: 0;
+		color: var(--text-muted);
+		font-size: 0.9375rem;
+		line-height: 1.6;
+		overflow-wrap: anywhere;
+	}
+
+	.file-button {
+		position: relative;
+		flex: none;
+		color: var(--text);
+		font-size: 0.875rem;
+		line-height: 1.4;
+		text-decoration: underline;
+		text-decoration-color: color-mix(in srgb, var(--text-muted) 55%, transparent);
+		text-underline-offset: 0.22em;
+		cursor: pointer;
+	}
+
+	.file-button:hover {
+		text-decoration-color: var(--text);
+	}
+
+	.file-input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.file-input:focus-visible {
+		outline: none;
+	}
+
+	.file-button:focus-within {
+		outline: 2px solid var(--focus);
+		outline-offset: 3px;
+	}
+
+	.actions {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.85rem;
+	}
+
+	.status {
+		min-height: 1.6em;
+		margin: 0;
+		color: var(--text);
+		font-size: 0.8125rem;
+		line-height: 1.6;
+		text-align: center;
+	}
+
+	button {
+		margin: 0;
+		padding: 0.55rem 1.6rem;
+		border: 1px solid var(--line);
+		background: transparent;
+		color: var(--text);
+		font: inherit;
+		font-size: 0.875rem;
+		line-height: 1.4;
+		cursor: pointer;
+	}
+
+	button:hover {
+		border-color: var(--text);
+	}
+</style>
