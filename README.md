@@ -11,10 +11,12 @@
 ```yaml
 completedAt: "2026-11-28"
 image: ./shore.jpg
+description: 這張畫的描述。
 ```
 
 - `completedAt`：完成時間，只記到日，格式 `YYYY-MM-DD`。頁面上的日期以 Asia/Taipei 顯示，例如「2026年11月28日」。
 - `image`：與資料檔放在同一目錄的圖片。
+- `description`：這張畫的描述，顯示在單張圖片頁。
 
 圖片牆只顯示圖片，依完成時間由新到舊排列。
 

@@ -24,6 +24,7 @@ const paintings = defineCollection({
 		z.object({
 			completedAt: calendarDay,
 			image: image(),
+			description: z.string().trim().min(1),
 		}),
 });
 
