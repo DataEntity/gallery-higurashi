@@ -1,46 +1,49 @@
-# Astro Starter Kit: Basics
+# Higurashi
 
-```sh
-pnpm create astro@latest -- --template basics
+靜態圖片檔案。圖片是主體，文章是次要內容。網站用 Astro 靜態輸出，沒有後端。
+
+畫與文章分開存放，各自排序，不混成同一條動態。
+
+## 畫
+
+每張畫一個資料檔，放在 `src/content/paintings/`。檔名（不含副檔名）就是單張圖片頁的網址。`shore.yaml` 對應 `/works/shore`。發布後不要改檔名，網址才不會跟著變。排序只影響首頁圖牆的順序。
+
+```yaml
+completedAt: "2026-11-28"
+image: ./shore.jpg
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+- `completedAt`：完成時間，只記到日，格式 `YYYY-MM-DD`。頁面上的日期以 Asia/Taipei 顯示，例如「2026年11月28日」。
+- `image`：與資料檔放在同一目錄的圖片。
 
-## 🚀 Project Structure
+圖片牆只顯示圖片，依完成時間由新到舊排列。
 
-Inside of your Astro project, you'll see the following folders and files:
+目前目錄裡的圖片是示例，可以整組換掉。
 
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
+## 文章
+
+每篇文章一個 Markdown 檔，放在 `src/content/articles/`。
+
+```md
+---
+title: 篇名
+date: "2026-11-28"
+---
+
+正文寫在這裡。
 ```
 
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
+首頁只讀篇名和日期，依日期由新到舊排列，不顯示正文。本輪沒有文章頁，篇名不能點進正文。
 
-## 🧞 Commands
+## 投稿
 
-All commands are run from the root of the project, from a terminal:
+站主從信箱收到圖片後，手動把圖片和完成時間放進 `src/content/paintings/`，再重新建置網站。網站上沒有上傳或投稿表單。
 
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `pnpm install`             | Installs dependencies                            |
-| `pnpm dev`             | Starts local dev server at `localhost:4321`      |
-| `pnpm build`           | Build your production site to `./dist/`          |
-| `pnpm preview`         | Preview your build locally, before deploying     |
-| `pnpm astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `pnpm astro -- --help` | Get help using the Astro CLI                     |
+## 指令
 
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+| 指令 | 作用 |
+| --- | --- |
+| `pnpm install` | 安裝依賴 |
+| `pnpm dev` | 啟動本機開發伺服器 |
+| `pnpm build` | 靜態建置到 `./dist/` |
+| `pnpm preview` | 預覽建置結果 |

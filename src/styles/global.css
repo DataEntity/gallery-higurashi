@@ -1,0 +1,45 @@
+:root {
+	--bg: #f3f2ef;
+	--text: #1c1b19;
+	--text-muted: #5f5b56;
+	--focus: #2a2926;
+	--line: #8d8983;
+	--page-padding: clamp(1rem, 4vw, 2.75rem);
+	--page-max: 76rem;
+	color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	margin: 0;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-family: 'PingFang TC', 'Noto Sans CJK TC', 'Hiragino Sans CNS', 'Helvetica Neue', sans-serif;
+	font-size: 1rem;
+	line-height: 1.5;
+}
+
+img {
+	max-width: 100%;
+	height: auto;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 3px;
+}
+
+.page {
+	width: min(100% - var(--page-padding) * 2, var(--page-max));
+	margin-inline: auto;
+	padding-block: clamp(1.25rem, 3vw, 2.75rem);
+}

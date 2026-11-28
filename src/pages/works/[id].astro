@@ -1,0 +1,88 @@
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import { formatDate, toDateTimeAttr } from '../../lib/dates';
+
+export async function getStaticPaths() {
+	const paintings = await getCollection('paintings');
+	return paintings.map((painting) => ({
+		params: { id: painting.id },
+	}));
+}
+
+const id = Astro.params.id;
+if (!id) {
+	throw new Error('Missing painting id.');
+}
+
+const painting = (await getCollection('paintings')).find((entry) => entry.id === id);
+if (!painting) {
+	throw new Error(`Missing painting: ${id}`);
+}
+
+const completedAt = painting.data.completedAt;
+const label = formatDate(completedAt);
+---
+
+<Layout title={`${label} — Higurashi`}>
+	<main class="work">
+		<p class="back"><a href="/">返回首頁</a></p>
+		<div class="frame">
+			<Image
+				src={painting.data.image}
+				alt=""
+				widths={[800, 1200, 1600]}
+				sizes="(max-width: 52rem) 100vw, 52rem"
+				loading="eager"
+				fetchpriority="high"
+			/>
+		</div>
+		<time datetime={toDateTimeAttr(completedAt)}>{label}</time>
+	</main>
+</Layout>
+
+<style>
+	.work {
+		width: min(100% - var(--page-padding) * 2, 52rem);
+		margin-inline: auto;
+		padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(2rem, 6vw, 4rem);
+	}
+
+	.back {
+		margin: 0 0 clamp(1rem, 2.5vw, 1.5rem);
+		font-size: 0.875rem;
+		line-height: 1.4;
+	}
+
+	.back a {
+		color: var(--text-muted);
+		text-decoration-color: color-mix(in srgb, var(--text-muted) 55%, transparent);
+		text-underline-offset: 0.22em;
+	}
+
+	.back a:hover {
+		color: var(--text);
+	}
+
+	.frame {
+		width: 100%;
+	}
+
+	.frame :global(img) {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		height: auto;
+		margin-inline: auto;
+	}
+
+	time {
+		display: block;
+		margin-top: 0.85rem;
+		color: var(--text-muted);
+		font-size: 0.875rem;
+		line-height: 1.4;
+		text-align: center;
+	}
+</style>

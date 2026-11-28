@@ -1,0 +1,62 @@
+---
+import { Image } from 'astro:assets';
+import type { PaintingCard } from '../lib/collections';
+import { formatDate } from '../lib/dates';
+
+interface Props {
+	paintings: PaintingCard[];
+}
+
+const { paintings } = Astro.props;
+---
+
+<ul class="wall" aria-label="圖片">
+	{
+		paintings.map((painting) => (
+			<li>
+				<a href={painting.href} aria-label={formatDate(painting.completedAt)}>
+					<Image
+						src={painting.image}
+						alt=""
+						widths={[360, 540, 720, 960]}
+						sizes="(min-width: 76rem) 18rem, (min-width: 52rem) 30vw, (min-width: 32rem) 45vw, 100vw"
+					/>
+				</a>
+			</li>
+		))
+	}
+</ul>
+
+<style>
+	.wall {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: clamp(0.55rem, 1.1vw, 0.9rem);
+		align-items: start;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.wall li {
+		min-width: 0;
+		margin: 0;
+	}
+
+	.wall a {
+		display: block;
+		text-decoration: none;
+	}
+
+	.wall a:hover {
+		outline: 1px solid var(--line);
+		outline-offset: 3px;
+	}
+
+	.wall a :global(img) {
+		display: block;
+		width: 100%;
+		max-width: 100%;
+		height: auto;
+	}
+</style>

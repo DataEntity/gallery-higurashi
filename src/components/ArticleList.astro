@@ -1,0 +1,62 @@
+---
+import type { ArticleCard } from '../lib/collections';
+import { formatDate, toDateTimeAttr } from '../lib/dates';
+
+interface Props {
+	articles: ArticleCard[];
+}
+
+const { articles } = Astro.props;
+---
+
+<div class="articles">
+	<ul aria-label="文章">
+		{
+			articles.map((article) => (
+				<li>
+					<span class="title">{article.title}</span>
+					<time datetime={toDateTimeAttr(article.date)}>{formatDate(article.date)}</time>
+				</li>
+			))
+		}
+	</ul>
+</div>
+
+<style>
+	.articles {
+		width: min(100%, 34rem);
+		margin-top: clamp(3.5rem, 7vw, 5.5rem);
+	}
+
+	ul {
+		display: flex;
+		flex-direction: column;
+		gap: 1.15rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+
+	.title {
+		color: var(--text);
+		font-size: 1.0625rem;
+		font-weight: 500;
+		line-height: 1.45;
+		overflow-wrap: break-word;
+	}
+
+	time {
+		color: var(--text-muted);
+		font-size: 0.8125rem;
+		font-weight: 400;
+		line-height: 1.4;
+	}
+</style>
