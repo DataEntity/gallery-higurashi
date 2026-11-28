@@ -1,11 +1,13 @@
 ---
 import Layout from '../layouts/Layout.astro';
+
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
 <Layout title="Submit — Higurashi">
 	<div class="page">
 		<main>
-			<form class="submit" method="post" enctype="multipart/form-data">
+			<form class="submit" method="post" action="/api/submit" enctype="multipart/form-data">
 				<div class="field">
 					<label for="id">目錄名</label>
 					<input id="id" name="id" type="text" autocomplete="off" spellcheck="false" />
@@ -37,6 +39,11 @@ import Layout from '../layouts/Layout.astro';
 					<p class="hint">JPEG、PNG 或 WebP，單檔 4 MB 以內。</p>
 				</div>
 				<div class="actions">
+					{
+						siteKey && (
+							<div class="cf-turnstile widget" data-sitekey={siteKey} data-theme="light" />
+						)
+					}
 					<button type="submit">送出</button>
 					<p class="status" data-status role="status" aria-live="polite"></p>
 				</div>
@@ -45,13 +52,19 @@ import Layout from '../layouts/Layout.astro';
 	</div>
 </Layout>
 
-<script>
-	import { checkSubmission } from '../lib/submission';
+{
+	siteKey && (
+		<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer />
+	)
+}
 
+<script>
 	const form = document.querySelector<HTMLFormElement>('.submit');
 	const input = form?.querySelector<HTMLInputElement>('input[name="image"]');
 	const name = form?.querySelector<HTMLElement>('[data-file-name]');
 	const status = form?.querySelector<HTMLElement>('[data-status]');
+	const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+	const pullPrefix = 'https://github.com/DataEntity/gallery-higurashi/pull/';
 
 	input?.addEventListener('change', () => {
 		const file = input.files?.[0];
@@ -60,31 +73,34 @@ import Layout from '../layouts/Layout.astro';
 
 	form?.addEventListener('submit', async (event) => {
 		event.preventDefault();
-		if (!form || !status) return;
-		status.textContent = '';
-
-		const data = new FormData(form);
-		const file = data.get('image');
-		let image = new Uint8Array();
-		let type = '';
-		if (file instanceof File && file.size > 0) {
-			try {
-				image = new Uint8Array(await file.arrayBuffer());
-				type = file.type;
-			} catch {
-				status.textContent = '投稿內容無法檢查。';
+		if (!form || !status || !button) return;
+		status.replaceChildren();
+		button.disabled = true;
+		try {
+			const response = await fetch('/api/submit', {
+				method: 'POST',
+				body: new FormData(form),
+			});
+			const payload = (await response.json().catch(() => null)) as { url?: unknown; message?: unknown } | null;
+			const url = typeof payload?.url === 'string' ? payload.url : '';
+			if (response.ok && url.startsWith(pullPrefix)) {
+				const link = document.createElement('a');
+				link.href = url;
+				link.target = '_blank';
+				link.rel = 'noreferrer';
+				link.textContent = '查看投稿';
+				status.append(link);
 				return;
 			}
+			status.textContent =
+				typeof payload?.message === 'string' && payload.message ? payload.message : '暫時無法送出投稿。';
+		} catch {
+			status.textContent = '暫時無法送出投稿。';
+		} finally {
+			button.disabled = false;
+			const widget = (window as Window & { turnstile?: { reset: () => void } }).turnstile;
+			widget?.reset();
 		}
-
-		const result = checkSubmission({
-			id: String(data.get('id') ?? ''),
-			completedAt: String(data.get('completedAt') ?? ''),
-			description: String(data.get('description') ?? ''),
-			image,
-			type,
-		});
-		status.textContent = result.ok ? '內容符合格式。' : result.message;
 	});
 </script>
 
@@ -207,6 +223,10 @@ import Layout from '../layouts/Layout.astro';
 		gap: 0.85rem;
 	}
 
+	.widget {
+		min-height: 65px;
+	}
+
 	.status {
 		min-height: 1.6em;
 		margin: 0;
@@ -214,6 +234,11 @@ import Layout from '../layouts/Layout.astro';
 		font-size: 0.8125rem;
 		line-height: 1.6;
 		text-align: center;
+	}
+
+	.status :global(a) {
+		color: var(--text);
+		text-underline-offset: 0.22em;
 	}
 
 	button {
@@ -230,5 +255,12 @@ import Layout from '../layouts/Layout.astro';
 
 	button:hover {
 		border-color: var(--text);
+	}
+
+	button:disabled,
+	button:disabled:hover {
+		border-color: var(--line);
+		opacity: 0.45;
+		cursor: progress;
 	}
 </style>
