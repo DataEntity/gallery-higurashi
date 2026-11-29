@@ -1,0 +1,40 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="About — Higurashi">
+  <div class="page">
+    <main>
+      <h1>About</h1>
+      <p>Higurashi 是一個以圖片為主的線上畫廊。首頁依完成日期由新到舊排列作品。點進作品，可以看到圖片和描述。</p>
+      <p>
+        投稿從 Submit 進入。填寫目錄名、完成日、希望展示的資訊，以及圖片。送出之後會建立一個 Pull Request
+        並由站長審查。審查通過後，作品會出現在網站上。
+      </p>
+    </main>
+  </div>
+</Layout>
+
+<style>
+  main {
+    width: min(100%, 36rem);
+  }
+
+  h1 {
+    margin: 0 0 1.25rem;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.9375rem;
+    line-height: 1.8;
+  }
+
+  p + p {
+    margin-top: 1.25rem;
+  }
+</style>
