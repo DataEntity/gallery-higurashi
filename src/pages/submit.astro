@@ -13,7 +13,7 @@ const maxImageMb = MAX_IMAGE_BYTES / (1024 * 1024);
 				<div class="field">
 					<label for="id">目錄名</label>
 					<input id="id" name="id" type="text" autocomplete="off" spellcheck="false" />
-					<p class="hint">小寫英數，單字以連字號連接，例如 hallway-rena-mion。</p>
+					<p class="hint">小寫英數，單字以連字號連接，例如 hallway-rena-mion。並不是標題，請注意</p>
 				</div>
 				<div class="field">
 					<label for="completedAt">完成日</label>
@@ -22,6 +22,7 @@ const maxImageMb = MAX_IMAGE_BYTES / (1024 * 1024);
 				<div class="field">
 					<label for="description">描述</label>
 					<textarea id="description" name="description" rows="6"></textarea>
+					<p class="hint">在此填寫希望展示的資訊，例如用戶名稱、聯繫方式或描述內容。</p>
 				</div>
 				<div class="field">
 					<label for="image">圖片</label>
@@ -119,7 +120,7 @@ const maxImageMb = MAX_IMAGE_BYTES / (1024 * 1024);
 				link.href = url;
 				link.target = '_blank';
 				link.rel = 'noreferrer';
-				link.textContent = '查看投稿';
+				link.textContent = '查看投稿，投稿后不会立即公开，所有内容仍然由我人工审核，请耐心等待';
 				status.append(link);
 				return;
 			}
