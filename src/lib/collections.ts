@@ -17,12 +17,16 @@ export async function getPaintings(): Promise<PaintingCard[]> {
 	const paintings = await getCollection('paintings');
 
 	return paintings
-		.map((painting) => ({
-			id: painting.id,
-			href: `/works/${painting.id}`,
-			image: painting.data.image,
-			completedAt: painting.data.completedAt,
-		}))
+		.map((painting) => {
+			const image = painting.data.images[0];
+			if (!image) throw new Error(`Missing image: ${painting.id}`);
+			return {
+				id: painting.id,
+				href: `/works/${painting.id}`,
+				image,
+				completedAt: painting.data.completedAt,
+			};
+		})
 		.sort((a, b) => b.completedAt.getTime() - a.completedAt.getTime() || a.id.localeCompare(b.id));
 }
 

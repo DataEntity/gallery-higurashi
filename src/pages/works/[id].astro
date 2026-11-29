@@ -29,14 +29,18 @@ const label = formatDate(completedAt);
 	<main class="work">
 		<p class="back"><a href="/">返回首頁</a></p>
 		<figure class="frame">
-			<Image
-				src={painting.data.image}
-				alt=""
-				widths={[800, 1200, 1600]}
-				sizes="(max-width: 52rem) 100vw, 52rem"
-				loading="eager"
-				fetchpriority="high"
-			/>
+			{
+				painting.data.images.map((image, index) => (
+					<Image
+						src={image}
+						alt=""
+						widths={[800, 1200, 1600]}
+						sizes="(max-width: 52rem) 100vw, 52rem"
+						loading={index === 0 ? 'eager' : 'lazy'}
+						fetchpriority={index === 0 ? 'high' : 'low'}
+					/>
+				))
+			}
 			<figcaption>{painting.data.description}</figcaption>
 		</figure>
 		<div class="meta">
@@ -102,12 +106,15 @@ const label = formatDate(completedAt);
 	}
 
 	.frame {
+		display: flex;
+		flex-direction: column;
+		gap: clamp(0.9rem, 2vw, 1.25rem);
 		width: 100%;
 		margin: 0;
 	}
 
 	.frame figcaption {
-		margin: clamp(0.9rem, 2vw, 1.25rem) 0 0;
+		margin: 0;
 		font-size: 0.9375rem;
 		line-height: 1.8;
 	}

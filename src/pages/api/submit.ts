@@ -1,11 +1,10 @@
 import type { APIRoute } from 'astro';
 import { openSubmissionPullRequest } from '../../lib/github-pr';
-import { checkSubmission } from '../../lib/submission';
+import { checkSubmission, imageSelectionError } from '../../lib/submission';
 
 export const prerender = false;
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export const POST: APIRoute = async (context) => {
 	const contentType = context.request.headers.get('content-type') ?? '';
@@ -26,28 +25,27 @@ export const POST: APIRoute = async (context) => {
 	const verified = await verifyTurnstile(turnstile, remoteAddress(context));
 	if (!verified.ok) return json(verified.status, verified.message);
 
-	const file = form.get('image');
-	if (file instanceof File && file.size > MAX_IMAGE_BYTES) {
-		return json(400, '圖片不能超過 4 MB。');
-	}
+	const files = selectedImages(form);
+	const selectionError = imageSelectionError(files);
+	if (selectionError) return json(400, selectionError);
 
-	let image = new Uint8Array();
-	let type = '';
-	if (file instanceof File && file.size > 0) {
-		try {
-			image = new Uint8Array(await file.arrayBuffer());
-			type = file.type;
-		} catch {
-			return json(400, '投稿內容無法檢查。');
-		}
+	let images: { bytes: Uint8Array; type: string }[];
+	try {
+		images = await Promise.all(
+			files.map(async (file) => ({
+				bytes: new Uint8Array(await file.arrayBuffer()),
+				type: file.type,
+			})),
+		);
+	} catch {
+		return json(400, '投稿內容無法檢查。');
 	}
 
 	const checked = checkSubmission({
 		id: stringField(form, 'id'),
 		completedAt: stringField(form, 'completedAt'),
 		description: stringField(form, 'description'),
-		image,
-		type,
+		images,
 	});
 	if (!checked.ok) return json(400, checked.message);
 
@@ -59,6 +57,12 @@ export const POST: APIRoute = async (context) => {
 		return json(502, '暫時無法送出投稿。');
 	}
 };
+
+function selectedImages(form: FormData): File[] {
+	return form.getAll('image').filter((item): item is File => {
+		return item instanceof File && (item.name !== '' || item.size > 0);
+	});
+}
 
 function stringField(form: FormData, name: string): string {
 	const value = form.get(name);

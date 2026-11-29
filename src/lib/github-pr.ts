@@ -1,11 +1,15 @@
-import type { ValidSubmission } from './submission';
+import {
+	imageSelectionError,
+	SUBMISSION_ID_PATTERN,
+	type ImageExt,
+	type ValidImage,
+	type ValidSubmission,
+} from './submission';
 
 const OWNER = 'DataEntity';
 const REPO = 'gallery-higurashi';
 const BASE = 'main';
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
-const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 export type OpenPullRequestResult =
 	| { ok: true; url: string; number: number }
@@ -23,22 +27,24 @@ export async function openSubmissionPullRequest(
 
 	let branchCreated = false;
 	try {
-		const directory = await directoryOnMain(token, submission.id);
+		const [directory, branch, parent] = await Promise.all([
+			directoryOnMain(token, submission.id),
+			branchExists(token, submission.id),
+			readMain(token),
+		]);
 		if (directory === 'present') return conflict('這個目錄已經有作品。');
 		if (directory === 'error') return githubFailure();
-
-		const branch = await branchExists(token, submission.id);
 		if (branch === 'present') return conflict('這個目錄已有進行中的投稿。');
 		if (branch === 'error') return githubFailure();
-
-		const parent = await readMain(token);
 		if (!parent) return githubFailure();
 
-		const yamlSha = await createBlob(token, paintingYaml(submission), 'utf-8');
-		const imageSha = await createBlob(token, bytesToBase64(submission.image), 'base64');
-		if (!yamlSha || !imageSha) return githubFailure();
+		const [yamlSha, imageShas] = await Promise.all([
+			createBlob(token, paintingYaml(submission), 'utf-8'),
+			Promise.all(submission.images.map((image) => createBlob(token, bytesToBase64(image.bytes), 'base64'))),
+		]);
+		if (!yamlSha || imageShas.some((sha) => !sha)) return githubFailure();
 
-		const treeSha = await createTree(token, parent.treeSha, submission, yamlSha, imageSha);
+		const treeSha = await createTree(token, parent.treeSha, submission, yamlSha, imageShas);
 		if (!treeSha) return githubFailure();
 
 		const commitSha = await createCommit(token, parent.commitSha, treeSha, submission.id);
@@ -66,24 +72,41 @@ function isSubmission(value: ValidSubmission): value is ValidSubmission {
 	const submission = value as Partial<ValidSubmission>;
 	return (
 		typeof submission.id === 'string' &&
-		ID_PATTERN.test(submission.id) &&
+		SUBMISSION_ID_PATTERN.test(submission.id) &&
 		!submission.id.includes('/') &&
 		!submission.id.includes('\\') &&
 		typeof submission.completedAt === 'string' &&
 		/^\d{4}-\d{2}-\d{2}$/.test(submission.completedAt) &&
 		typeof submission.description === 'string' &&
 		submission.description.trim().length > 0 &&
-		(submission.ext === 'jpg' || submission.ext === 'png' || submission.ext === 'webp') &&
-		submission.image instanceof Uint8Array &&
-		submission.image.byteLength > 0 &&
-		submission.image.byteLength <= MAX_IMAGE_BYTES
+		Array.isArray(submission.images) &&
+		submission.images.every(isValidImage) &&
+		imageSelectionError(submission.images.map((image) => ({ size: image.bytes.byteLength }))) === null
 	);
 }
 
+function isValidImage(value: unknown): value is ValidImage {
+	if (!value || typeof value !== 'object') return false;
+	const image = value as Partial<ValidImage>;
+	return (
+		(image.ext === 'jpg' || image.ext === 'png' || image.ext === 'webp') &&
+		image.bytes instanceof Uint8Array &&
+		image.bytes.byteLength > 0
+	);
+}
+
+function imageFileName(id: string, index: number, ext: ImageExt): string {
+	return `${id}-${index + 1}.${ext}`;
+}
+
 function paintingYaml(submission: ValidSubmission): string {
+	const images = submission.images.map(
+		(image, index) => `  - ${quoteYaml(`./${imageFileName(submission.id, index, image.ext)}`)}`,
+	);
 	return [
 		`completedAt: ${quoteYaml(submission.completedAt)}`,
-		`image: ./${submission.id}.${submission.ext}`,
+		'images:',
+		...images,
 		`description: ${quoteYaml(submission.description)}`,
 		'',
 	].join('\n');
@@ -158,27 +181,32 @@ async function createTree(
 	baseTree: string,
 	submission: ValidSubmission,
 	yamlSha: string,
-	imageSha: string,
+	imageShas: (string | null)[],
 ): Promise<string | null> {
 	const directory = `src/content/paintings/${submission.id}`;
+	const tree: { path: string; mode: '100644'; type: 'blob'; sha: string }[] = [
+		{
+			path: `${directory}/${submission.id}.yaml`,
+			mode: '100644',
+			type: 'blob',
+			sha: yamlSha,
+		},
+	];
+	for (const [index, image] of submission.images.entries()) {
+		const sha = imageShas[index];
+		if (!sha) return null;
+		tree.push({
+			path: `${directory}/${imageFileName(submission.id, index, image.ext)}`,
+			mode: '100644',
+			type: 'blob',
+			sha,
+		});
+	}
 	const response = await github(token, '/git/trees', {
 		method: 'POST',
 		body: JSON.stringify({
 			base_tree: baseTree,
-			tree: [
-				{
-					path: `${directory}/${submission.id}.yaml`,
-					mode: '100644',
-					type: 'blob',
-					sha: yamlSha,
-				},
-				{
-					path: `${directory}/${submission.id}.${submission.ext}`,
-					mode: '100644',
-					type: 'blob',
-					sha: imageSha,
-				},
-			],
+			tree,
 		}),
 	});
 	if (!response.ok) return null;

@@ -23,7 +23,7 @@ const paintings = defineCollection({
 	schema: ({ image }) =>
 		z.object({
 			completedAt: calendarDay,
-			image: image(),
+			images: z.array(image()).min(1),
 			description: z.string().trim().min(1),
 		}),
 });

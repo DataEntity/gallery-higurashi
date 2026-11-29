@@ -1,37 +1,61 @@
 import { parseCalendarDay, toDateTimeAttr } from './dates';
 
-const ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export const SUBMISSION_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export const MAX_IMAGE_COUNT = 8;
+export const IMAGE_REQUIRED_MESSAGE = '請至少選擇一張圖片。';
+export const IMAGE_COUNT_MESSAGE = `最多 ${MAX_IMAGE_COUNT} 張圖片。`;
+export const IMAGE_TOTAL_MESSAGE = `圖片總大小不能超過 ${MAX_IMAGE_BYTES / (1024 * 1024)} MB。`;
 
 const JPEG = [0xff, 0xd8, 0xff];
 const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
 export type ImageExt = 'jpg' | 'png' | 'webp';
 
+export interface SubmissionImageInput {
+	bytes: Uint8Array;
+	type: string;
+}
+
 export interface SubmissionInput {
 	id: string;
 	completedAt: string;
 	description: string;
-	image: Uint8Array;
-	type: string;
+	images: SubmissionImageInput[];
+}
+
+export interface ValidImage {
+	ext: ImageExt;
+	bytes: Uint8Array;
 }
 
 export interface ValidSubmission {
 	id: string;
 	completedAt: string;
 	description: string;
-	ext: ImageExt;
-	image: Uint8Array;
+	images: ValidImage[];
 }
 
 export type SubmissionResult = { ok: true; submission: ValidSubmission } | { ok: false; message: string };
+
+export function imageSelectionError(files: ReadonlyArray<{ size: number }>): string | null {
+	if (files.length < 1) return IMAGE_REQUIRED_MESSAGE;
+	if (files.length > MAX_IMAGE_COUNT) return IMAGE_COUNT_MESSAGE;
+
+	let total = 0;
+	for (const file of files) {
+		total += file.size;
+		if (total > MAX_IMAGE_BYTES) return IMAGE_TOTAL_MESSAGE;
+	}
+	return null;
+}
 
 export function checkSubmission(input: SubmissionInput): SubmissionResult {
 	if (!isInput(input)) {
 		return fail('投稿內容無法檢查。');
 	}
 
-	if (input.id.includes('/') || input.id.includes('\\') || !ID_PATTERN.test(input.id)) {
+	if (input.id.includes('/') || input.id.includes('\\') || !SUBMISSION_ID_PATTERN.test(input.id)) {
 		return fail('目錄名只能使用小寫英數，單字之間用連字號連接。');
 	}
 
@@ -47,18 +71,18 @@ export function checkSubmission(input: SubmissionInput): SubmissionResult {
 		return fail('描述不可空白。');
 	}
 
-	if (input.image.byteLength > MAX_IMAGE_BYTES) {
-		return fail('圖片不能超過 4 MB。');
-	}
+	const selectionError = imageSelectionError(input.images.map((image) => ({ size: image.bytes.byteLength })));
+	if (selectionError) return fail(selectionError);
 
-	const ext = detectExt(input.image);
-	if (!ext) {
-		return fail('圖片必須是 JPEG、PNG 或 WebP。');
-	}
+	const images: ValidImage[] = [];
+	for (const [index, image] of input.images.entries()) {
+		const ext = detectExt(image.bytes);
+		if (!ext) return fail(`第 ${index + 1} 張圖片必須是 JPEG、PNG 或 WebP。`);
 
-	const declared = declaredExt(input.type);
-	if (declared && declared !== ext) {
-		return fail('圖片內容與所選格式不符。');
+		const declared = declaredExt(image.type);
+		if (declared && declared !== ext) return fail(`第 ${index + 1} 張圖片內容與所選格式不符。`);
+
+		images.push({ ext, bytes: image.bytes });
 	}
 
 	return {
@@ -67,8 +91,7 @@ export function checkSubmission(input: SubmissionInput): SubmissionResult {
 			id: input.id,
 			completedAt,
 			description,
-			ext,
-			image: input.image,
+			images,
 		},
 	};
 }
@@ -84,9 +107,15 @@ function isInput(value: unknown): value is SubmissionInput {
 		typeof input.id === 'string' &&
 		typeof input.completedAt === 'string' &&
 		typeof input.description === 'string' &&
-		typeof input.type === 'string' &&
-		input.image instanceof Uint8Array
+		Array.isArray(input.images) &&
+		input.images.every(isImageInput)
 	);
+}
+
+function isImageInput(value: unknown): value is SubmissionImageInput {
+	if (!value || typeof value !== 'object') return false;
+	const image = value as Partial<SubmissionImageInput>;
+	return image.bytes instanceof Uint8Array && typeof image.type === 'string';
 }
 
 function detectExt(bytes: Uint8Array): ImageExt | null {

@@ -1,7 +1,9 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { MAX_IMAGE_BYTES, MAX_IMAGE_COUNT } from '../lib/submission';
 
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
+const maxImageMb = MAX_IMAGE_BYTES / (1024 * 1024);
 ---
 
 <Layout title="Submit — Higurashi">
@@ -33,10 +35,11 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 								name="image"
 								type="file"
 								accept="image/jpeg,image/png,image/webp"
+								multiple
 							/>
 						</span>
 					</div>
-					<p class="hint">JPEG、PNG 或 WebP，單檔 4 MB 以內。</p>
+					<p class="hint">JPEG、PNG 或 WebP，最多 {MAX_IMAGE_COUNT} 張，總計 {maxImageMb} MB 以內。</p>
 				</div>
 				<div class="actions">
 					{
@@ -59,6 +62,8 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 }
 
 <script>
+	import { imageSelectionError } from '../lib/submission';
+
 	const form = document.querySelector<HTMLFormElement>('.submit');
 	const input = form?.querySelector<HTMLInputElement>('input[name="image"]');
 	const name = form?.querySelector<HTMLElement>('[data-file-name]');
@@ -66,14 +71,40 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 	const button = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
 	const pullPrefix = 'https://github.com/DataEntity/gallery-higurashi/pull/';
 
+	function formatSize(bytes: number): string {
+		if (bytes < 1024) return `${bytes} B`;
+		if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+		return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+	}
+
+	function renderNames(files: File[]) {
+		if (!name) return;
+		if (files.length === 0) {
+			name.textContent = '尚未選擇';
+			return;
+		}
+		const total = files.reduce((sum, file) => sum + file.size, 0);
+		name.textContent = `${files.map((file) => file.name).join('\n')}\n${files.length} 張，共 ${formatSize(total)}`;
+	}
+
 	input?.addEventListener('change', () => {
-		const file = input.files?.[0];
-		if (name) name.textContent = file?.name || '尚未選擇';
+		const files = [...(input.files ?? [])];
+		renderNames(files);
+		if (!status) return;
+		const error = files.length === 0 ? null : imageSelectionError(files);
+		status.textContent = error ?? '';
 	});
 
 	form?.addEventListener('submit', async (event) => {
 		event.preventDefault();
 		if (!form || !status || !button) return;
+		const files = [...(input?.files ?? [])];
+		renderNames(files);
+		const error = imageSelectionError(files);
+		if (error) {
+			status.textContent = error;
+			return;
+		}
 		status.replaceChildren();
 		button.disabled = true;
 		try {
@@ -166,7 +197,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 
 	.file {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		justify-content: space-between;
 		gap: 1rem;
 		padding-bottom: 0.45rem;
@@ -177,6 +208,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 		color: var(--text-muted);
 		font-size: 0.9375rem;
 		line-height: 1.6;
+		white-space: pre-line;
 		overflow-wrap: anywhere;
 	}
 

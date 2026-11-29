@@ -23,14 +23,15 @@ paintings/
 
 ```yaml
 completedAt: "2026-11-28"
-image: ./shore.jpg
+images:
+  - ./shore.jpg
 description: 這張畫的描述。
 ```
 
 欄位說明：
 
 - `completedAt`：作品完成日期，只記錄到日，使用 `YYYY-MM-DD` 格式。頁面日期以 Asia/Taipei 時區顯示。
-- `image`：作品圖片的相對路徑。
+- `images`：作品圖片的相對路徑，至少一張，依序排列。第一張顯示在首頁圖牆。
 - `description`：作品描述，顯示在作品頁。
 
 首頁圖牆只顯示圖片，依完成日期由新到舊排列。
@@ -65,7 +66,7 @@ date: "2026-11-28"
 - 不可使用空格、底線或斜線。
 - 不可在開頭或結尾使用連字號。
 
-投稿圖片支援 JPEG、PNG 和 WebP，單檔不得超過 4 MB。
+投稿圖片支援 JPEG、PNG 和 WebP，一次最多 8 張，合計不得超過 4 MB。檔名依上傳順序存成 `{目錄名}-1.jpg`、`{目錄名}-2.png` 這種形式。
 
 ## 開發
 
