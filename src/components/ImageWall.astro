@@ -88,3 +88,36 @@ const wallCss = `
 </style>
 
 <style is:inline set:html={wallCss}></style>
+
+<script is:inline define:vars={{ ROW, GAP }}>
+	function syncSpans(wall) {
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+		const rowPx = ROW * rem;
+		const gapPx = GAP * rem;
+
+		for (const li of wall.querySelectorAll(':scope > li')) {
+			const content = li.firstElementChild;
+			if (!content) continue;
+			const height = content.getBoundingClientRect().height;
+			if (height <= 0) continue;
+			li.style.setProperty('--span', String(Math.ceil((height + gapPx) / rowPx)));
+		}
+	}
+
+	function init(root) {
+		const wall = root.querySelector(':scope > .wall');
+		if (!wall) return;
+
+		const sync = () => syncSpans(wall);
+		sync();
+
+		const ro = new ResizeObserver(sync);
+		ro.observe(wall);
+
+		for (const img of wall.querySelectorAll('img')) {
+			if (!img.complete) img.addEventListener('load', sync, { once: true });
+		}
+	}
+
+	document.querySelectorAll('.image-wall').forEach(init);
+</script>
